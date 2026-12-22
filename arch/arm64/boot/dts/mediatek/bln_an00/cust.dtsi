@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * BLN-AN00 (MT6833 / Dimensity 700) board overlay - project custom nodes.
+ * Ported from the factory boot.img DTB + stock dtbo.img label set.
+ */
+/ {
+		fragment@100 {
+			target-path = "/";
+			__overlay__ {
+				rootparam: rootparam {
+				};
+				bat_gm30: battery {
+					compatible = "mediatek,bat_gm30";
+				};
+				huawei_charger: huawei_charger {
+				};
+				huawei_battery: huawei_battery {
+				};
+				huawei_ptst: huawei_ptst {
+				};
+				direct_charger: direct_charger {
+				};
+				direct_charger_sc: direct_charger_sc {
+				};
+				direct_charge_ps: direct_charge_ps {
+				};
+				direct_charge_ic: direct_charge_ic {
+				};
+				huawei_batt_soh: huawei_batt_soh {
+				};
+				mtk_usb_temp: mtk_usb_temp {
+				};
+				usb_short_circuit_protect: usb_short_circuit_protect {
+				};
+				power_thermalzone: power_thermalzone {
+				};
+				huawei_lcd_panel: huawei,lcd_panel {
+				};
+				huawei_lcd_config: huawei,lcd_config {
+				};
+				huawei_wifi_info: huawei_wifi_info {
+				};
+				huawei_fm_info: huawei_fm_info {
+				};
+				dev_detect: dev_detect {
+				};
+				antenna_boardid_detect: antenna_boardid_detect {
+				};
+				antenna_cable_detect: antenna_cable_detect {
+				};
+				antenna_board_match: antenna_board_match {
+				};
+				product_name_camera: product_name_camera {
+				};
+				audio_hw_config: audio_hw_config {
+				};
+				nfc_exist: nfc_exist {
+				};
+				ese_config: ese_config {
+				};
+			};
+			firmware {
+				android {
+					compatible = "android,firmware";
+					vbmeta {
+						compatible = "android,vbmeta";
+						parts = "vbmeta,boot,ramdisk,eng_system,eng_vendor,vbmeta_system,vbmeta_vendor,vbmeta_odm,vbmeta_hw_product,vbmeta_cust,version,preload";
+						ta_parts = "boot,ramdisk,vbmeta_system,vbmeta_vendor,vbmeta_odm,vbmeta_hw_product,preas,preavs,vbmeta_cust";
+					};
+					fstab {
+						compatible = "android,fstab";
+						system_ext4 {
+							mnt_point = "/system";
+							dev = "system";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						system_erofs {
+							mnt_point = "/system";
+							dev = "system";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						vendor_ext4 {
+							mnt_point = "/vendor";
+							dev = "vendor";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						vendor_erofs {
+							mnt_point = "/vendor";
+							dev = "vendor";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						odm_ext4 {
+							mnt_point = "/odm";
+							dev = "odm";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						odm_erofs {
+							mnt_point = "/odm";
+							dev = "odm";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						cust_ext4 {
+							mnt_point = "/cust";
+							dev = "cust";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						cust_erofs {
+							mnt_point = "/cust";
+							dev = "cust";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						hw_product_ext4 {
+							mnt_point = "/hw_product";
+							dev = "hw_product";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						hw_product_erofs {
+							mnt_point = "/hw_product";
+							dev = "hw_product";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,logical,avb,first_stage_mount";
+							status = "ok";
+						};
+						version_ext4 {
+							mnt_point = "/version";
+							dev = "/dev/block/by-name/version";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						version_erofs {
+							mnt_point = "/version";
+							dev = "/dev/block/by-name/version";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						preload_ext4 {
+							mnt_point = "/preload";
+							dev = "/dev/block/by-name/preload";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						preload_erofs {
+							mnt_point = "/preload";
+							dev = "/dev/block/by-name/preload";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						preas_ext4 {
+							mnt_point = "/preas";
+							dev = "/dev/block/platform/bootdevice/by-name/preas";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						preas_erofs {
+							mnt_point = "/preas";
+							dev = "/dev/block/platform/bootdevice/by-name/preas";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						preavs_ext4 {
+							mnt_point = "/vendor/preavs";
+							dev = "/dev/block/platform/bootdevice/by-name/preavs";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						preavs_erofs {
+							mnt_point = "/vendor/preavs";
+							dev = "/dev/block/platform/bootdevice/by-name/preavs";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,avb,first_stage_mount";
+							status = "ok";
+						};
+						metadata {
+							mnt_point = "/metadata";
+							dev = "/dev/block/by-name/metadata";
+							type = "ext4";
+							mnt_flags = "rw,noatime,nosuid,nodev,discard";
+							fsmgr_flags = "wait,first_stage_mount";
+							status = "ok";
+						};
+						patch_ext4 {
+							mnt_point = "/patch_hw";
+							dev = "/dev/block/by-name/patch";
+							type = "ext4";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,first_stage_mount,avb_keys=/patch_avb_key";
+							status = "ok";
+						};
+						patch_erofs {
+							mnt_point = "/patch_hw";
+							dev = "/dev/block/by-name/patch";
+							type = "erofs";
+							mnt_flags = "ro";
+							fsmgr_flags = "wait,nofail,first_stage_mount,avb_keys=/patch_avb_key";
+							status = "ok";
+						};
+					};
+				};
+			};
+		};
+};
