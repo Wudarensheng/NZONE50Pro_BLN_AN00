@@ -18,6 +18,24 @@
 #include <linux/vmalloc.h>
 #include "erofs_fs.h"
 
+/* 4.19 compatibility: attach/detach_page_private were added in 5.x */
+#ifndef attach_page_private
+static inline void attach_page_private(struct page *page, void *data)
+{
+	if (data)
+		get_page(page);
+	set_page_private(page, (unsigned long)data);
+}
+
+static inline void *detach_page_private(struct page *page)
+{
+	void *data = (void *)page_private(page);
+
+	set_page_private(page, 0);
+	return data;
+}
+#endif
+
 /* redefine pr_fmt "erofs: " */
 #undef pr_fmt
 #define pr_fmt(fmt) "erofs: " fmt

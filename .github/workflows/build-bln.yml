@@ -40,6 +40,7 @@ jobs:
           df -h /
 
       - name: Cache toolchains
+        id: tc-cache
         uses: actions/cache@v4
         with:
           path: tc
@@ -61,6 +62,13 @@ jobs:
           git clone -q --depth=1 -b 10.0 \
             https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-6443078 \
             tc/clang-aosp
+
+      - name: Save toolchain cache
+        if: steps.tc-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tc
+          key: bln-tc-clang6443078-gcc49-v1
 
       - name: Verify toolchain
         run: |
