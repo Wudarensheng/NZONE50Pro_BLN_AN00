@@ -1,0 +1,145 @@
+name: Build BLN-AN00 4.19.191 kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      defconfig:
+        description: 'kernel defconfig'
+        required: false
+        default: 'bln_an00_defconfig'
+      build_dtb:
+        description: 'build board DTB'
+        required: false
+        default: 'true'
+  push:
+    branches:
+      - bln-4.19.191
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo -E apt-get -y -qq install \
+            git make bc bison ccache openssl zip kmod cpio flex \
+            libelf-dev curl libssl-dev wget device-tree-compiler \
+            ca-certificates python3 binutils binutils-aarch64-linux-gnu \
+            binutils-arm-linux-gnueabi jq gcc
+          df -h /
+
+      - name: Cache toolchains
+        uses: actions/cache@v4
+        with:
+          path: tc
+          key: bln-tc-clang6443078-gcc49-v1
+
+      - name: Download GCC 4.9 toolchains
+        if: hashFiles('tc/gcc64/bin/aarch64-linux-android-ld') == ''
+        run: |
+          mkdir -p tc/gcc64 tc/gcc32
+          wget -q -O /tmp/gcc-aarch64.tar.gz https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz
+          tar -C tc/gcc64/ -zxf /tmp/gcc-aarch64.tar.gz
+          wget -q -O /tmp/gcc-arm.tar.gz https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz
+          tar -C tc/gcc32/ -zxf /tmp/gcc-arm.tar.gz
+
+      - name: Download Clang 11 (6443078)
+        if: hashFiles('tc/clang-aosp/bin/clang') == ''
+        run: |
+          mkdir -p tc/clang-aosp
+          git clone -q --depth=1 -b 10.0 \
+            https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-6443078 \
+            tc/clang-aosp
+
+      - name: Verify toolchain
+        run: |
+          set -e
+          export PATH="$PWD/tc/clang-aosp/bin:$PWD/tc/gcc64/bin:$PWD/tc/gcc32/bin:$PATH"
+          command -v clang && clang --version | head -n1
+          command -v ld.lld && ld.lld --version | head -n1
+          command -v aarch64-linux-android-ld && aarch64-linux-android-ld --version | head -n1
+          command -v arm-linux-androideabi-ld && arm-linux-androideabi-ld --version | head -n1
+
+      - name: Configure kernel
+        run: |
+          set -e
+          export PATH="$PWD/tc/clang-aosp/bin:$PWD/tc/gcc64/bin:$PWD/tc/gcc32/bin:$PATH"
+          DEFCONFIG="${{ github.event.inputs.defconfig || 'bln_an00_defconfig' }}"
+          echo "defconfig=$DEFCONFIG"
+          make O=out ARCH=arm64 \
+            CC="ccache clang" HOSTCC=clang HOSTCXX=clang++ LD=ld.lld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
+            "$DEFCONFIG"
+          make O=out ARCH=arm64 \
+            CC="ccache clang" HOSTCC=clang HOSTCXX=clang++ LD=ld.lld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
+            olddefconfig
+          cp out/.config out/bln_an00.config
+          grep -E 'CONFIG_LOCALVERSION|CONFIG_LTO|CONFIG_CFI|CONFIG_EROFS|CONFIG_MACH_MT6833|CONFIG_ARCH_MTK_PROJECT|CONFIG_CUSTOM_KERNEL_LCM' out/.config || true
+
+      - name: Build kernel Image.gz
+        run: |
+          set -e
+          export PATH="$PWD/tc/clang-aosp/bin:$PWD/tc/gcc64/bin:$PWD/tc/gcc32/bin:$PATH"
+          export KBUILD_BUILD_HOST=Github@Wudarensheng
+          export KBUILD_BUILD_USER=Wudarensheng
+          make -j$(nproc --all) O=out ARCH=arm64 \
+            CC="ccache clang" HOSTCC=clang HOSTCXX=clang++ LD=ld.lld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
+            Image.gz
+          ls -lh out/arch/arm64/boot/Image.gz
+
+      - name: Build BLN DTB
+        if: ${{ github.event.inputs.build_dtb != 'false' }}
+        run: |
+          set -e
+          bash scripts/build_bln_dtb.sh out out/dtb
+          ls -lh out/dtb/
+
+      - name: Pack boot.img
+        if: ${{ github.event.inputs.build_dtb != 'false' }}
+        run: |
+          set -e
+          python3 scripts/bln_pack_boot.py \
+            --kernel out/arch/arm64/boot/Image.gz \
+            --dtb out/dtb/bln_an00.dtb \
+            --output boot_bln_an00.img
+          ls -lh boot_bln_an00.img
+          python3 - <<'PY'
+          import struct, hashlib
+          d=open('boot_bln_an00.img','rb').read()
+          print('size',len(d),'magic',d[:8])
+          ks,=struct.unpack_from('<I',d,8); ds,=struct.unpack_from('<I',d,1648)
+          print('kernel_size',ks,'dtb_size',ds,'kernel_sha256',hashlib.sha256(d[2048:2048+ks]).hexdigest()[:16])
+          PY
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bln-an00-4.19.191
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/Image
+            out/bln_an00.config
+            out/dtb/bln_an00.dtb
+            out/dtb/mt6833.dtb
+            out/dtb/bln_an00.dtbo
+            boot_bln_an00.img
+          if-no-files-found: warn
