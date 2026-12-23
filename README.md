@@ -49,10 +49,14 @@ recovery 侧为 `recovery.img`（内核）+ `recovery_ramdisk.img`（约 30.6 MB
 - 内核：复用本仓库 `bln-4.19.191` 移植出的 `Image.gz` 与 `bln_an00.dtb`。
 - 分区/fstab 按 BLN-AN00 原厂布局：`super` 动态分区（system/vendor/odm/hw_product/cust，EROFS）、
   `userdata`（f2fs）、`cache`/`metadata`/`persist`/`nvdata` 等。
-- 打包同时输出：
-  - `recovery_bln_an00.img`：合并式 recovery（内核 + TWRP ramdisk + MTK DTB table）
-  - `recovery_ramdisk_bln_an00.img`：仅 ramdisk（header v0，对应原厂 `recovery_ramdisk` 分区）
-  - `recovery_kernel_bln_an00.img`：仅内核 + DTB（对应原厂 `recovery` 分区）
+- 打包同时输出（GitHub Actions `twrp` 分支 workflow 已构建成功，run `51349128363`）：
+  - `recovery_bln_an00.img`（34.6 MB）：合并式 recovery（内核 + TWRP ramdisk + DTBO table + MTK DTB table）
+  - `recovery_ramdisk_bln_an00.img`（20.7 MB）：仅 ramdisk（header v0，对应原厂 `recovery_ramdisk` 分区）
+  - `recovery_kernel_bln_an00.img`（14.0 MB）：仅内核 + 原厂 fstab ramdisk + DTBO/DTB table（对应原厂 `recovery` 分区）
+- 推荐刷入方式与原厂布局一致：`recovery_kernel_bln_an00.img` → `recovery` 分区，
+  `recovery_ramdisk_bln_an00.img` → `recovery_ramdisk` 分区。
+- 已知缺口：原厂触控驱动 `huawei_thp` 未开源、4.19 树中缺失，触摸不可用；
+  Huawei beanpod keymaster/gatekeeper 未打包，`/data` FBE 解密不可用。
 - 详细说明与构建方式见 `twrp` 分支的 `README.md`。
 
 ## 已知限制
