@@ -79,6 +79,13 @@ jobs:
           command -v aarch64-linux-android-ld && aarch64-linux-android-ld --version | head -n1
           command -v arm-linux-androideabi-ld && arm-linux-androideabi-ld --version | head -n1
 
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: bln-ccache-${{ github.run_id }}
+          restore-keys: bln-ccache-
+
       - name: Configure kernel
         run: |
           set -e
@@ -137,6 +144,13 @@ jobs:
           ks,=struct.unpack_from('<I',d,8); ds,=struct.unpack_from('<I',d,1648)
           print('kernel_size',ks,'dtb_size',ds,'kernel_sha256',hashlib.sha256(d[2048:2048+ks]).hexdigest()[:16])
           PY
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: bln-ccache-${{ github.run_id }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
