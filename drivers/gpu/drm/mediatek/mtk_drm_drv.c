@@ -95,7 +95,8 @@ static int manual_shift;
 static bool no_shift;
 /*L19 code for HQ-173453 by caogaojie at 2021/12/21 start*/
 #ifdef CONFIG_MI_ESD_SUPPORT
-extern bool is_fts_fisrt_esd;
+/* BLN port: weak fallback when Xiaomi FT8722 touch driver is not built */
+__weak bool is_fts_fisrt_esd;
 #endif
 /*L19 code for HQ-173453 by caogaojie at 2021/12/21 end*/
 

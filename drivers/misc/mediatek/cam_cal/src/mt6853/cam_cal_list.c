@@ -20,6 +20,17 @@ extern unsigned int sc202cs_read_otp_info(struct i2c_client *client,
   	unsigned int addr,
   	unsigned char *data,
   	unsigned int size);
+/* BLN port: weak fallbacks when Xiaomi light sensor drivers are not built */
+__weak unsigned int ov02b1b_read_otp_info(struct i2c_client *client,
+	unsigned int addr, unsigned char *data, unsigned int size)
+{
+	return 0;
+}
+__weak unsigned int sc202cs_read_otp_info(struct i2c_client *client,
+	unsigned int addr, unsigned char *data, unsigned int size)
+{
+	return 0;
+}
 struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
 	/*Below is commom sensor */
 	{OV50C40_SUNNY_MAIN_SENSOR_ID, 0xa2, Common_read_region, MAX_EEPROM_SIZE_16K},
