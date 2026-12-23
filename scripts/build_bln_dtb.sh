@@ -8,7 +8,7 @@ DEST="${2:-$OUT/dtb}"
 SRC=arch/arm64/boot/dts/mediatek
 
 CPP_FLAGS=(
-  -nostdinc -undef -D__DTS__
+  -E -nostdinc -undef -D__DTS__
   -I scripts/dtc/include-prefixes
   -I arch/arm64/boot/dts
   -I arch/arm64/boot/dts/include
