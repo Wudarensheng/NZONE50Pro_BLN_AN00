@@ -1,0 +1,105 @@
+name: Build TWRP for NZONE 50 Pro (BLN-AN00)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - twrp
+    paths-ignore:
+      - 'README.md'
+
+concurrency:
+  group: twrp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout device tree (twrp branch)
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: rokibhasansagar/slimhub_actions@main
+        continue-on-error: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          PKGS="gperf gcc-multilib g++-multilib libc6-dev lib32ncurses5-dev x11proto-core-dev libx11-dev tree lib32z-dev libgl1-mesa-dev libxml2-utils xsltproc bc ccache lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libxml2 lzop pngcrush schedtool squashfs-tools imagemagick libbz2-dev lzma ncftp qemu-user-static libstdc++-11-dev libncurses5 python3 zip unzip curl git flex bison build-essential rsync"
+          sudo apt-get install -y $PKGS || { for p in $PKGS; do sudo apt-get install -y "$p" || echo "WARN: cannot install $p"; done; }
+
+      - name: Setup Java 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '11'
+
+      - name: Install repo tool
+        run: |
+          mkdir -p ~/bin
+          curl -s https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
+          chmod a+x ~/bin/repo
+          sudo ln -sf ~/bin/repo /usr/bin/repo
+
+      - name: Repo init and sync (TWRP 12.1 minimal manifest)
+        run: |
+          mkdir -p workspace
+          cd workspace
+          git config --global user.name "Wudarensheng"
+          git config --global user.email "wdrs666@foxmail.com"
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp -b twrp-12.1
+          repo sync -j8 --force-sync --no-clone-bundle --no-tags
+
+      - name: Install device tree
+        run: |
+          mkdir -p workspace/device/nzone/bln_an00
+          tar --exclude=.git -C "$GITHUB_WORKSPACE" -cf - . | tar -C workspace/device/nzone/bln_an00 -xf -
+          ls -la workspace/device/nzone/bln_an00
+
+      - name: Set swap space
+        uses: pierotofy/set-swap-space@master
+        with:
+          swap-size-gb: 8
+
+      - name: Build TWRP recoveryimage
+        working-directory: workspace
+        run: |
+          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          lunch twrp_bln_an00-eng
+          make recoveryimage -j$(nproc --all)
+
+      - name: Show build outputs
+        run: ls -la workspace/out/target/product/bln_an00/*.img || true
+
+      - name: Pack BLN-AN00 recovery images
+        working-directory: workspace
+        run: |
+          python3 device/nzone/bln_an00/scripts/pack_recovery.py \
+            --built out/target/product/bln_an00/recovery.img \
+            --kernel device/nzone/bln_an00/prebuilt/Image.gz \
+            --dtb device/nzone/bln_an00/prebuilt/bln_an00.dtb \
+            --dtbo-table device/nzone/bln_an00/prebuilt/dtbo_table.bin \
+            --fstab-ramdisk device/nzone/bln_an00/prebuilt/fstab_ramdisk.gz \
+            --outdir release
+          ls -la release
+          cat release/SHA256SUMS.txt
+
+      - name: Upload recovery images
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-bln_an00-${{ github.run_number }}
+          path: workspace/release/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload raw built recovery.img
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-raw-recovery-${{ github.run_number }}
+          path: workspace/out/target/product/bln_an00/recovery.img
+          if-no-files-found: warn
+          retention-days: 14

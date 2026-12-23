@@ -1,0 +1,5 @@
+# NZONE 50 Pro (BLN-AN00, MT6833 / mt6853)
+ro.mediatek.platform=MT6833
+ro.hardware=mt6833
+ro.crypto.volume.filenames_mode=aes-256-cts
+ro.sys.usb.storage.type=mtp

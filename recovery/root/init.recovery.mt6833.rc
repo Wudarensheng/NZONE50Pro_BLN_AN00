@@ -1,0 +1,12 @@
+# NZONE 50 Pro (BLN-AN00, mt6833) recovery init additions
+
+on init
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/system/lib64/hw:/vendor/lib64/hw
+
+on fs
+    install_keyring
+
+on post-fs
+    # MTK block device path aliases used by stock fstab / TWRP super mapping
+    symlink /dev/block/platform/bootdevice /dev/block/bootdevice
+    symlink /dev/block/platform/bootdevice/by-name /dev/block/by-name
