@@ -16,6 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
+    env:
+      AOSP_DIR: /home/runner/aosp
     steps:
       - name: Checkout device tree (twrp branch)
         uses: actions/checkout@v4
@@ -45,8 +47,8 @@ jobs:
 
       - name: Repo init and sync (TWRP 12.1 minimal manifest)
         run: |
-          mkdir -p workspace
-          cd workspace
+          mkdir -p "$AOSP_DIR"
+          cd "$AOSP_DIR"
           git config --global user.name "Wudarensheng"
           git config --global user.email "wdrs666@foxmail.com"
           repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp -b twrp-12.1
@@ -54,9 +56,10 @@ jobs:
 
       - name: Install device tree
         run: |
-          mkdir -p workspace/device/nzone/bln_an00
-          tar --exclude=.git -C "$GITHUB_WORKSPACE" -cf - . | tar -C workspace/device/nzone/bln_an00 -xf -
-          ls -la workspace/device/nzone/bln_an00
+          mkdir -p "$AOSP_DIR/device/nzone/bln_an00"
+          tar --exclude=.git -C "$GITHUB_WORKSPACE" -cf - . | tar -C "$AOSP_DIR/device/nzone/bln_an00" -xf -
+          ls -la "$AOSP_DIR/device/nzone/bln_an00"
+          test -f "$AOSP_DIR/device/nzone/bln_an00/BoardConfig.mk"
 
       - name: Set swap space
         uses: pierotofy/set-swap-space@master
@@ -64,7 +67,7 @@ jobs:
           swap-size-gb: 8
 
       - name: Build TWRP recoveryimage
-        working-directory: workspace
+        working-directory: ${{ env.AOSP_DIR }}
         run: |
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
@@ -73,10 +76,10 @@ jobs:
           make recoveryimage -j$(nproc --all)
 
       - name: Show build outputs
-        run: ls -la workspace/out/target/product/bln_an00/*.img || true
+        run: ls -la "$AOSP_DIR"/out/target/product/bln_an00/*.img || true
 
       - name: Pack BLN-AN00 recovery images
-        working-directory: workspace
+        working-directory: ${{ env.AOSP_DIR }}
         run: |
           python3 device/nzone/bln_an00/scripts/pack_recovery.py \
             --built out/target/product/bln_an00/recovery.img \
@@ -92,7 +95,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: twrp-bln_an00-${{ github.run_number }}
-          path: workspace/release/*
+          path: ${{ env.AOSP_DIR }}/release/*
           if-no-files-found: error
           retention-days: 30
 
@@ -100,6 +103,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: twrp-raw-recovery-${{ github.run_number }}
-          path: workspace/out/target/product/bln_an00/recovery.img
+          path: ${{ env.AOSP_DIR }}/out/target/product/bln_an00/recovery.img
           if-no-files-found: warn
           retention-days: 14
