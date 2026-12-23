@@ -442,6 +442,8 @@ KBUILD_CFLAGS   := -Wall -Wundef -Wstrict-prototypes -Wno-trigraphs \
 		   -Werror=return-type -Wno-format-security \
 		   -std=gnu89
 KBUILD_CPPFLAGS := -D__KERNEL__
+# BLN port: MTK ION headers live under drivers/staging/android/mtk_ion
+KBUILD_CPPFLAGS += -I$(srctree)/drivers/staging/android/mtk_ion -I$(srctree)/drivers/staging/android/mtk_ion/mtk
 KBUILD_AFLAGS_KERNEL :=
 KBUILD_CFLAGS_KERNEL :=
 KBUILD_AFLAGS_MODULE  := -DMODULE
