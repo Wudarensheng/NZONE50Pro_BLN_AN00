@@ -107,6 +107,32 @@ fastboot flash recovery recovery_bln_an00.img
 - `recovery.fstab`: logical `system vendor odm hw_product cust` from `super` +
   physical `metadata`, `userdata` (f2fs, FBE v2), `cache`, `misc`.
 
+## Verified build
+
+GitHub Actions run [`51349128363`](https://github.com/Wudarensheng/NZONE50Pro_BLN_AN00/actions/runs/51349128363)
+finished green (TWRP 12.1 minimal manifest, `twrp_bln_an00-eng`, `make recoveryimage`).
+Artifact `twrp-bln_an00-6` contains:
+
+| file | size (bytes) | partition limit | notes |
+|---|---|---|---|
+| `recovery_bln_an00.img` | 34,662,400 | 47,185,920 (`recovery`) | kernel 13,365,983 + TWRP ramdisk 20,670,177 + DTBO table 426,071 + DTB table 192,515 |
+| `recovery_kernel_bln_an00.img` | 13,993,984 | 47,185,920 (`recovery`) | kernel + stock fstab ramdisk 1,292 + DTBO/DTB tables |
+| `recovery_ramdisk_bln_an00.img` | 20,672,512 | 33,554,432 (`recovery_ramdisk`) | header v0, TWRP ramdisk gzip only |
+
+Checks performed on the downloaded artifact:
+
+- SHA-256 of all three images matches `SHA256SUMS.txt`.
+- Kernel payload is byte-identical to the prebuilt 4.19.191 `Image.gz`.
+- `recovery_dtbo` region equals the stock 4-entry MTK DTBO table (`dtbo.img[:426071]`).
+- DTB region equals the MTK DTB table built from `prebuilt/bln_an00.dtb`
+  (header v2, page 2048, `recovery_dtbo_offset`/`dtb` offsets page-aligned).
+- TWRP ramdisk gzip decompresses to a 52,931,584-byte newc cpio (711 entries) with
+  `/init -> /system/bin/init`, `system/bin/recovery`, `init.recovery.mt6833.rc`,
+  `init.recovery.usb.rc`, `system/etc/recovery.fstab`, `system/etc/twrp.flags`,
+  and `prop.default` containing `ro.hardware=mt6833`,
+  `ro.mediatek.platform=MT6833`, `ro.crypto.volume.filenames_mode=aes-256-cts`.
+
+
 ## Known limitations
 
 - **Touch**: the stock touchscreen is driven by Huawei's proprietary `huawei_thp`
