@@ -19,6 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -82,7 +84,7 @@ jobs:
       - name: Restore ccache
         uses: actions/cache/restore@v4
         with:
-          path: ~/.ccache
+          path: .ccache
           key: bln-ccache-${{ github.run_id }}
           restore-keys: bln-ccache-
 
@@ -149,7 +151,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ~/.ccache
+          path: .ccache
           key: bln-ccache-${{ github.run_id }}
 
       - name: Upload artifacts
