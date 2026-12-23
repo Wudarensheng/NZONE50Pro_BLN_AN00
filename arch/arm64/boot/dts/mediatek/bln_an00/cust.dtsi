@@ -58,8 +58,7 @@
 				};
 				ese_config: ese_config {
 				};
-			};
-			firmware {
+				firmware {
 				android {
 					compatible = "android,firmware";
 					vbmeta {
@@ -239,6 +238,7 @@
 						};
 					};
 				};
+			};
 			};
 		};
 };
