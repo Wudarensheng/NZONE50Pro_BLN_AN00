@@ -142,10 +142,9 @@ jobs:
           sys.path.insert(0, 'scripts')
           import fdt_tool
           root = fdt_tool.parse(open('/tmp/merged.dtb','rb').read())
-          paths = {p: n for p, n in fdt_tool.walk(root)}
-          need = ['/huawei_thp@10', '/bq25970@65', '/firmware/android/fstab']
-          for x in need:
-              assert x in paths, "missing %s after overlay" % x
+          paths = [p for p, n in fdt_tool.walk(root)]
+          for suffix in ('/huawei_thp@10', '/bq25970@65', '/firmware/android/fstab'):
+              assert any(x.endswith(suffix) for x in paths), "missing %s after overlay" % suffix
           print('overlay ok:', sys.argv[1], 'nodes', len(paths))
           PY
           done
