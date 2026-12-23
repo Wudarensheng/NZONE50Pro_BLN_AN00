@@ -84,7 +84,9 @@ BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_SUPER_PARTITION_SIZE := 6853492736
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 6849298432
-BOARD_MAIN_PARTITION_LIST := system vendor odm hw_product cust
+# build/make only validates standard partition names here; the stock super also
+# contains hw_product and cust (mapped at runtime from recovery.fstab)
+BOARD_MAIN_PARTITION_LIST := system vendor product odm
 
 # Copy-out paths
 TARGET_COPY_OUT_VENDOR := vendor
