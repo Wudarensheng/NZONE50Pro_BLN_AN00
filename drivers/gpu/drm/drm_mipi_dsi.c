@@ -171,9 +171,20 @@ of_mipi_dsi_device_add(struct mipi_dsi_host *host, struct device_node *node)
 
 	ret = of_property_read_u32(node, "reg", &reg);
 	if (ret) {
-		dev_err(dev, "device node %pOF has no valid reg property: %d\n",
-			node, ret);
-		return ERR_PTR(-EINVAL);
+		/*
+		 * BLN-AN00: the stock dtbo overlays panel@0 with an empty
+		 * "reg" placeholder property; treat that as channel 0.
+		 */
+		int len = 0;
+
+		of_find_property(node, "reg", &len);
+		if (len == 0 && ret == -EINVAL) {
+			reg = 0;
+		} else {
+			dev_err(dev, "device node %pOF has no valid reg property: %d\n",
+				node, ret);
+			return ERR_PTR(-EINVAL);
+		}
 	}
 
 	info.channel = reg;

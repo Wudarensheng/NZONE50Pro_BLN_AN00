@@ -774,3 +774,13 @@ config DRM_RT4831A_I2C
 	depends on OF
 	help
 	  Say Y here if you want to enable support for rt4831a.
+
+config DRM_PANEL_BLN_ILI7807_VDO
+	tristate "BLN-AN00 ILI7807S CPHY VDO panel"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	help
+	  Say Y here to enable the ILI7807S 1080x2388 3-lane CPHY VDO
+	  panel found on BLN-AN00 (NZONE 50 Pro), including its external
+	  KTZ8864/LM36274/RT4831 backlight and bias IC control.
+
