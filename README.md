@@ -8,6 +8,14 @@ branch `twrp-12.1`.
 This branch is the device tree itself (`device/nzone/bln_an00`), and also contains the
 GitHub Actions workflow that builds it.
 
+> **Branch layout**
+> - `twrp` (this branch): **stock Huawei 4.14.186 kernel + stock DTB/DTBO** taken from
+>   the factory `recovery.img`. No dependency on the custom 4.19 kernel, so display,
+>   touch, charging and storage behave exactly like stock on **all BLN-AN00 units**
+>   (any panel / touch IC variant). Recommended for general use.
+> - `twrp-4.19.191`: experimental tree packing the custom 4.19.191 kernel + self-written
+>   ILI7807S panel/backlight driver.
+
 ## Repository layout
 
 ```
@@ -17,8 +25,8 @@ recovery/root/init.recovery.mt6833.rc     MTK block aliases, keyring, LD_LIBRARY
 recovery/root/init.recovery.usb.rc        configfs USB gadget (adb / mtp / sideload)
 recovery/root/system/etc/recovery.fstab   TWRP fstab (super logical + physical)
 recovery/root/system/etc/twrp.flags       TWRP partition flags (backup / flashimg)
-prebuilt/Image.gz                         prebuilt 4.19.191 kernel (from bln-4.19.191)
-prebuilt/bln_an00.dtb                     prebuilt base FDT (from bln-4.19.191)
+prebuilt/Image.gz                         stock 4.14.186 kernel (extracted from factory recovery.img)
+prebuilt/bln_an00.dtb                     stock base FDT (extracted from factory recovery.img DTB table)
 prebuilt/dtbo_table.bin                   stock 4-entry MTK DTBO table (recovery_dtbo)
 prebuilt/fstab_ramdisk.gz                 stock tiny fstab-only ramdisk (for recovery partition)
 scripts/pack_recovery.py                  repacks the TWRP ramdisk into BLN flashable images
@@ -42,13 +50,18 @@ header + entries) nor the split ramdisk layout, so CI builds the TWRP ramdisk wi
 
 | output | flash to | description |
 |---|---|---|
-| `recovery_kernel_bln_an00.img` | `recovery` | 4.19.191 kernel + stock fstab ramdisk + DTBO table + bln_an00 DTB table (matches stock `recovery.img` layout) |
+| `recovery_kernel_bln_an00.img` | `recovery` | stock 4.14.186 kernel + stock fstab ramdisk + stock DTBO table + stock DTB table (same layout/content as factory `recovery.img`) |
 | `recovery_ramdisk_bln_an00.img` | `recovery_ramdisk` | TWRP initramfs only, Android boot header v0 (matches stock `recovery_ramdisk.img` layout) |
 | `recovery_bln_an00.img` | `recovery` | merged: kernel + full TWRP ramdisk + DTBO table + DTB table (alternative single-image layout) |
 
 Recommended flashing mirrors stock: flash `recovery_kernel_bln_an00.img` to `recovery`
 and `recovery_ramdisk_bln_an00.img` to `recovery_ramdisk`. The merged image is provided
 for bootloaders / fastboot flows that accept a single recovery image.
+
+Since this branch ships the **stock kernel/DTB/DTBO**, flashing only
+`recovery_ramdisk_bln_an00.img` to `recovery_ramdisk` (leaving the stock `recovery`
+partition untouched) is also sufficient: LK then boots the factory recovery kernel with
+the TWRP ramdisk.
 
 ## Building via GitHub Actions
 
@@ -97,11 +110,16 @@ fastboot flash recovery recovery_bln_an00.img
 
 ## Kernel / device facts used here
 
-- Kernel: prebuilt 4.19.191 (`Image.gz`) from the `bln-4.19.191` branch, defconfig
-  `bln_an00_defconfig`; includes EROFS (LZ4 compact), F2FS, ext4, dm-verity, USB
-  configfs/ffs, MTK MUSB gadget, DRM MediaTek + BLN panels.
-- DTB: `bln_an00.dtb` (1024 nodes, 473 symbols, all 80 fixups required by the stock
-  4-entry dtbo present).
+- Kernel: **stock 4.14.186** (`Image.gz`, 15,404,564 bytes, sha256 `b44e70850865cd79…`)
+  extracted verbatim from the factory `recovery.img` (identical to the factory `boot.img`
+  kernel). Contains Huawei's `huawei_thp` touch stack, `LCD_KIT`/`kit_panel_common`
+  display stack and the KTZ8864/LM36274/RT4831 bias/backlight drivers, so all hardware
+  variants of BLN-AN00 are supported out of the box.
+- DTB: stock base FDT (`bln_an00.dtb`, 159,735 bytes, 864 nodes) extracted from the
+  factory `recovery.img` MTK DTB table; the stock 4-entry DTBO table is applied by LK.
+- `dtbo_table.bin` is byte-identical to the factory `recovery.img` `recovery_dtbo`
+  blob (`dtbo.img[:426071]`), and the DTB table produced by `pack_recovery.py` is
+  byte-identical to the factory one.
 - `system.prop`: `ro.mediatek.platform=MT6833`, `ro.hardware=mt6833`,
   `ro.crypto.volume.filenames_mode=aes-256-cts`, `ro.sys.usb.storage.type=mtp`.
 - `recovery.fstab`: logical `system vendor odm hw_product cust` from `super` +
@@ -135,17 +153,10 @@ Checks performed on the downloaded artifact:
 
 ## Known limitations
 
-- **Touch**: the stock touchscreen is driven by Huawei's proprietary `huawei_thp`
-  driver, which is not present in the open-source 4.19 tree. Until that driver is
-  ported, the TWRP GUI cannot be operated by touch (use `adb`, or a USB mouse/keyboard).
-- **Display**: display uses the standard DRM panel path with the three BLN panels
-  (nt35695B / td4330 / ft8756); panel selection without Huawei's `LCD_KIT` may need
-  tuning on real hardware.
 - **Data decryption**: FBE keymaster/gatekeeper for this device are Huawei beanpod
   vendor services that are not bundled in the ramdisk, so `/data` decryption is not
   expected to work; `/data` can still be formatted, and partitions can be backed up
   or flashed as raw images.
-- **EROFS**: TWRP 12.1 recognizes `erofs` in fstab and the 4.19 kernel can mount the
-  stock EROFS images read-only, but backup/restore of EROFS filesystems is not
-  supported (use raw `super`/image flashing).
+- **EROFS**: stock kernel 4.14.186 mounts the stock EROFS images read-only; backup/restore
+  of EROFS filesystems is not supported (use raw `super`/image flashing).
 - **Not tested on hardware**; the images are built and structurally verified in CI.

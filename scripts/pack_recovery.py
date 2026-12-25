@@ -13,7 +13,7 @@ The stock bootloader (MTK LK) uses a split layout on this device:
 
 The AOSP/TWRP build only produces the ramdisk (inside out/.../recovery.img).
 This script takes that ramdisk and repacks it together with the prebuilt
-4.19.191 kernel and bln_an00.dtb into three flashable images:
+kernel and base FDT into three flashable images:
 
   recovery_bln_an00.img          merged (kernel + TWRP ramdisk + dtbo + dtb)
   recovery_kernel_bln_an00.img   kernel + tiny fstab ramdisk + dtbo + dtb
@@ -73,10 +73,14 @@ def align(v, a=PAGE):
 
 
 def build_dtb_table(dtb):
-    """MTK DTB table: big-endian 32B header + 32B entry + FDT."""
+    """MTK DTB table: big-endian 32B header + 32B entry + FDT.
+
+    Field layout matches the stock BLN-AN00 boot/recovery images exactly
+    (last header word is 0, entry offset 0x40).
+    """
     assert dtb[:4] == b"\xd0\x0d\xfe\xed", "dtb is not a FDT blob"
     total = 64 + len(dtb)
-    hdr = struct.pack(">8I", MTK_DTB_MAGIC, total, 0x20, 0x20, 1, 0x20, PAGE, 2)
+    hdr = struct.pack(">8I", MTK_DTB_MAGIC, total, 0x20, 0x20, 1, 0x20, PAGE, 0)
     ent = struct.pack(">8I", len(dtb), 0x40, 0, 0, 0, 0, 0, 0)
     return hdr + ent + dtb
 

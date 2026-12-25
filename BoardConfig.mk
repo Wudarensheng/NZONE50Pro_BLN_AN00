@@ -40,7 +40,7 @@ TARGET_BOARD_PLATFORM := mt6833
 PRODUCT_PLATFORM := mt6833
 TARGET_OTA_ASSERT_DEVICE := bln_an00,BLN-AN00
 
-# Kernel: prebuilt 4.19.191 from the bln-4.19.191 branch of this repository
+# Kernel: stock 4.14.186 prebuilt (extracted from factory recovery.img)
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/Image.gz
 TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/bln_an00.dtb
 BOARD_KERNEL_IMAGE_NAME := Image.gz
