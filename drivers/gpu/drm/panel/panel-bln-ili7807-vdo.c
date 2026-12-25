@@ -312,6 +312,29 @@ static int bln_i2c_read(struct bln_panel *ctx, u8 reg, u8 *val)
 	return 0;
 }
 
+static int bln_detect_variant(struct bln_panel *ctx, int fallback)
+{
+	struct device_node *np;
+	const char *type = NULL;
+	int variant = fallback;
+
+	/* LK records the detected panel type in DT at boot */
+	np = of_find_compatible_node(NULL, NULL, "huawei,lcd_panel_type");
+	if (np) {
+		if (!of_property_read_string(np, "lcd_panel_type", &type) &&
+		    type) {
+			if (strstr(type, "202_210"))
+				variant = 1;
+			else if (strstr(type, "201_208"))
+				variant = 0;
+			dev_info(ctx->dev, "panel type from DT: %s -> variant %d\n",
+				 type, variant);
+		}
+		of_node_put(np);
+	}
+	return variant;
+}
+
 static int bln_detect_chip(struct bln_panel *ctx)
 {
 	struct device_node *np;
@@ -778,6 +801,7 @@ static int bln_probe(struct mipi_dsi_device *dsi)
 			ctx->variant = dt_variant;
 		ctx->variant = !!ctx->variant;
 	}
+	ctx->variant = bln_detect_variant(ctx, ctx->variant);
 
 #if defined(CONFIG_MTK_PANEL_EXT)
 	if (ctx->variant) {

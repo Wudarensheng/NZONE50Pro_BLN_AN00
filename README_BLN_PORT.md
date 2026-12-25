@@ -35,6 +35,18 @@ system/vendor 为带 LZ4 0-padding 压缩的 EROFS（layout 3 / COMPACTED_2B）�
      用 `scripts/bln_pack_boot.py` 生成 header v2 + MTK DTB table 的 `boot_bln_an00.img`；
    - 工具链与 ccache 均做 Actions cache。
 
+6. **显示（BLN ILI7807S + 背光/偏压 IC）**：
+   - 新增 `drivers/gpu/drm/panel/panel-bln-ili7807-vdo.c`：ILI7807S 1080x2388
+     3-lane CPHY VDO 面板，60/90Hz 双模式，on/off 初始化序列取自原厂 dtbo
+     （`lcd_kit_bln_201_208_6p7` 为默认，`202_210_6p7` 可通过 `bln,variant` 或
+     `panel-bln-ili7807-vdo.variant=1` 切换；LK 写入 DT 的 `lcd_panel_type` 会优先采用）。
+   - 背光/偏压 IC（KTZ8864 / LM36274 / RT4831，I2C6@0x11，hw_en GPIO136）由面板驱动
+     直接控制：上电写偏压/背光配置（VSP/VSN 5.5V），亮度经
+     `leds-mtk-disp` → `DSI_SET_BL` → `set_backlight_cmdq` 写 11-bit 亮度寄存器。
+   - DTS：`dsi0` 替换为 `panel@0`（`bln,ili7807,vdo`），`mipi_tx_config0` 切到
+     `mediatek,mt6873-mipi-tx-cphy`；兼容原厂 dtbo 叠加（`kit_panel_common` /
+     空 `reg` 占位属性）。
+
 ## 构建产物
 
 CI 通过 run：`51325144273`（提交 `d75a7455`），artifact `bln-an00-4.19.191`：
@@ -45,9 +57,10 @@ CI 通过 run：`51325144273`（提交 `d75a7455`），artifact `bln-an00-4.19.1
 
 ## 已知限制（未实机验证）
 
-- **Huawei 私有驱动缺失**：`huawei_thp` 触控、Huawei charger/battery、`LCD_KIT`
-  （`kit_panel_common`）均不在两份开源参考树中；显示目前依赖 base DTS 中
-  nt35695B / td4330 / ft8756 标准 DRM panel 路径，触控/充电/HAL 相关功能不可用。
+- **显示**：已用自写 panel 驱动替代原占位面板（见「移植改动 6」），TWRP 亮度走
+  `/sys/class/leds/lcd-backlight/brightness`（`leds-mtk-disp`）。
+- **Huawei 私有驱动缺失**：`huawei_thp` 触控、Huawei charger/battery 等不在两份
+  开源参考树中，触控/充电/HAL 相关功能暂不可用。
 - **Mali GPU**：树中为 r32p1，原厂用户态为 r25p0，可能存在版本不匹配。
 - **vendor 4.14 模块**（fpsgo.ko / kheaders.ko / met.ko）vermagic 不兼容 4.19，无法加载；
   已关闭 MODULE_SIG_FORCE 以便后续自编模块。
