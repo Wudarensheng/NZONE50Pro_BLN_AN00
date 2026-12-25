@@ -769,16 +769,24 @@ static int bln_probe(struct mipi_dsi_device *dsi)
 		return -EPROBE_DEFER;
 	}
 
-	ctx->variant = bln_variant;
-	of_property_read_u32(dev->of_node, "bln,variant", &ctx->variant);
-	ctx->variant = !!ctx->variant;
+	{
+		u32 dt_variant = 0;
 
+		ctx->variant = bln_variant;
+		if (!of_property_read_u32(dev->of_node, "bln,variant",
+					  &dt_variant))
+			ctx->variant = dt_variant;
+		ctx->variant = !!ctx->variant;
+	}
+
+#if defined(CONFIG_MTK_PANEL_EXT)
 	if (ctx->variant) {
 		ext_params_60.pll_clk = 530;
 		ext_params_60.data_rate = 1060;
 		ext_params_90.pll_clk = 530;
 		ext_params_90.data_rate = 1060;
 	}
+#endif
 
 	ctx->bl_chip = bln_detect_chip(ctx);
 
