@@ -149,6 +149,13 @@ Checks performed:
 
 ## Known limitations
 
+- **Touch**: the stock 4.14.186 kernel only contains the Huawei `huawei_thp` core
+  (`drivers/devkit/tpkit/hostprocessing/huawei_thp_core.c`); the Ilitek TDDI IC driver
+  (touch is integrated in the ILI7807S TDDI panel) is not built into the kernel and is
+  shipped by Huawei as a vendor/odm module + firmware, which TWRP does not load yet.
+  Touch therefore does not work in TWRP for now (use `adb` / USB mouse).
+- **Logical partitions**: `system vendor odm hw_product cust` inside `super` are EROFS
+  (LZ4 compact); `recovery.fstab` declares them as `erofs` so TWRP can mount them.
 - **Data decryption**: FBE keymaster/gatekeeper for this device are Huawei beanpod
   vendor services that are not bundled in the ramdisk, so `/data` decryption is not
   expected to work; `/data` can still be formatted, and partitions can be backed up

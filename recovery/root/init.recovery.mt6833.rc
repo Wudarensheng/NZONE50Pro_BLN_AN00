@@ -2,11 +2,20 @@
 
 on init
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/system/lib64/hw:/vendor/lib64/hw
+    # TWRP runs on the stock Huawei kernel; do not let a single oops trigger a
+    # panic reboot, and disable the Huawei init_watchdog (AOSP/TWRP init does
+    # not kick it the way stock Huawei init does).
+    write /proc/sys/kernel/panic_on_oops 0
+    write /sys/kernel/init_watchdog/init off
 
 on fs
     install_keyring
+    write /sys/kernel/init_watchdog/init off
 
 on post-fs
     # MTK block device path aliases used by stock fstab / TWRP super mapping
     symlink /dev/block/platform/bootdevice /dev/block/bootdevice
     symlink /dev/block/platform/bootdevice/by-name /dev/block/by-name
+
+on boot
+    write /sys/kernel/init_watchdog/init off
